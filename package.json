@@ -1,0 +1,18 @@
+{
+  "name": "chronicle-chain",
+  "version": "1.0.0",
+  "description": "华夏史记链 - Web3 + AI 中国历史教育平台",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
+    "install:all": "npm install && cd frontend && npm install && cd ../backend && npm install && cd ../contracts && npm install",
+    "compile": "cd contracts && npx hardhat compile",
+    "deploy:local": "cd contracts && npx hardhat run scripts/deploy.js --network localhost",
+    "node": "cd contracts && npx hardhat node"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
