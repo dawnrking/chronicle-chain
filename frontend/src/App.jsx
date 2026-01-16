@@ -26,10 +26,7 @@ export default function App() {
       <footer className="border-t border-dynasty-gold/20 py-8 mt-12">
         <div className="container mx-auto px-4 text-center">
           <p className="text-dynasty-paper/40 text-sm">
-            华夏史记链 © 2024 - 用区块链铭刻历史
-          </p>
-          <p className="text-dynasty-paper/30 text-xs mt-2">
-            Powered by Web3 & AI
+            华夏史记链 © 2026 - 用区块链铭刻历史
           </p>
         </div>
       </footer>

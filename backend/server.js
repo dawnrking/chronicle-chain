@@ -2,7 +2,10 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { v4 as uuidv4 } from 'uuid';
-import { dynasties, pendingEvents, pendingFigures, getDynastyById, getAllPendingContent } from './data/historyData.js';
+import { dynasties, getDynastyById } from './data/dynastiesData.js';
+import { emperors, getEmperorsByDynasty, getEmperorById } from './data/emperorsData.js';
+import { events, getEventsByDynasty, getEventById, getPendingEvents } from './data/eventsData.js';
+import { figures, getFiguresByDynasty, getFigureById, getPendingFigures } from './data/figuresData.js';
 import { aiService } from './services/aiService.js';
 import { blockchainService } from './services/blockchainService.js';
 
@@ -28,21 +31,121 @@ app.get('/api/dynasties', (req, res) => {
     id: d.id,
     name: d.name,
     period: d.period,
+    duration: d.duration,
     description: d.description,
+    capital: d.capital,
     completeness: d.completeness
   }));
   res.json({ success: true, data: dynastyList });
 });
 
 /**
- * 获取朝代详情
+ * 获取朝代详情（包含帝王、事件、人物）
  */
 app.get('/api/dynasties/:id', (req, res) => {
   const dynasty = getDynastyById(req.params.id);
   if (!dynasty) {
     return res.status(404).json({ success: false, error: '朝代不存在' });
   }
-  res.json({ success: true, data: dynasty });
+  
+  // 获取该朝代的帝王、事件、人物
+  const dynastyEmperors = getEmperorsByDynasty(req.params.id);
+  const dynastyEvents = getEventsByDynasty(req.params.id);
+  const dynastyFigures = getFiguresByDynasty(req.params.id);
+  
+  res.json({ 
+    success: true, 
+    data: {
+      ...dynasty,
+      emperors: dynastyEmperors,
+      events: dynastyEvents,
+      figures: dynastyFigures
+    }
+  });
+});
+
+/**
+ * 获取所有帝王列表
+ */
+app.get('/api/emperors', (req, res) => {
+  const { dynasty } = req.query;
+  let result = emperors;
+  
+  if (dynasty) {
+    result = getEmperorsByDynasty(dynasty);
+  }
+  
+  res.json({ success: true, data: result });
+});
+
+/**
+ * 获取帝王详情
+ */
+app.get('/api/emperors/:id', (req, res) => {
+  const emperor = getEmperorById(req.params.id);
+  if (!emperor) {
+    return res.status(404).json({ success: false, error: '帝王不存在' });
+  }
+  res.json({ success: true, data: emperor });
+});
+
+/**
+ * 获取所有事件列表
+ */
+app.get('/api/events', (req, res) => {
+  const { dynasty, status } = req.query;
+  let result = events;
+  
+  if (dynasty) {
+    result = result.filter(e => e.dynasty === dynasty);
+  }
+  if (status) {
+    result = result.filter(e => e.status === status);
+  }
+  
+  res.json({ success: true, data: result });
+});
+
+/**
+ * 获取事件详情
+ */
+app.get('/api/events/:id', (req, res) => {
+  const event = getEventById(req.params.id);
+  if (!event) {
+    return res.status(404).json({ success: false, error: '事件不存在' });
+  }
+  res.json({ success: true, data: event });
+});
+
+/**
+ * 获取所有人物列表
+ */
+app.get('/api/figures', (req, res) => {
+  const { dynasty, category, status } = req.query;
+  let result = figures;
+  
+  if (dynasty) {
+    result = result.filter(f => f.dynasty === dynasty);
+  }
+  if (category) {
+    result = result.filter(f => f.category === category);
+  }
+  if (status) {
+    result = result.filter(f => f.status === status);
+  }
+  
+  res.json({ success: true, data: result });
+});
+
+/**
+ * 获取人物详情
+ */
+app.get('/api/figures/:id', (req, res) => {
+  const figure = getFigureById(req.params.id);
+  if (!figure) {
+    return res.status(404).json({ success: false, error: '人物不存在' });
+  }
+  res.json({ success: true, data: figure });
 });
 
 /**
@@ -50,25 +153,21 @@ app.get('/api/dynasties/:id', (req, res) => {
  */
 app.get('/api/pending-content', (req, res) => {
   const { dynasty } = req.query;
-  let content = getAllPendingContent();
+  let pendingEvts = getPendingEvents();
+  let pendingFigs = getPendingFigures();
   
   if (dynasty) {
-    content.events = content.events.filter(e => e.dynasty === dynasty);
-    content.figures = content.figures.filter(f => f.dynasty === dynasty);
+    pendingEvts = pendingEvts.filter(e => e.dynasty === dynasty);
+    pendingFigs = pendingFigs.filter(f => f.dynasty === dynasty);
   }
   
-  res.json({ success: true, data: content });
-});
-
-/**
- * 获取特定事件详情
- */
-app.get('/api/events/:id', (req, res) => {
-  const event = pendingEvents.find(e => e.id === req.params.id);
-  if (!event) {
-    return res.status(404).json({ success: false, error: '事件不存在' });
-  }
-  res.json({ success: true, data: event });
+  res.json({ 
+    success: true, 
+    data: {
+      events: pendingEvts,
+      figures: pendingFigs
+    }
+  });
 });
 
 // ==================== 用户贡献API ====================
@@ -125,7 +224,7 @@ app.post('/api/submit', async (req, res) => {
           userAddress,
           title || '历史碎片',
           dynasty || '未知朝代',
-          submissionId, // 使用提交ID作为内容哈希
+          submissionId,
           review.rarity,
           `https://chronicle-chain.io/nft/${submissionId}`
         );

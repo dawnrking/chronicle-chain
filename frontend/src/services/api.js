@@ -45,6 +45,37 @@ class ApiService {
     return this.request(`/events/${id}`);
   }
 
+  async getEvents(dynasty = null, status = null) {
+    const params = new URLSearchParams();
+    if (dynasty) params.append('dynasty', dynasty);
+    if (status) params.append('status', status);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return this.request(`/events${query}`);
+  }
+
+  // 帝王相关
+  async getEmperors(dynasty = null) {
+    const query = dynasty ? `?dynasty=${dynasty}` : '';
+    return this.request(`/emperors${query}`);
+  }
+
+  async getEmperor(id) {
+    return this.request(`/emperors/${id}`);
+  }
+
+  // 人物相关
+  async getFigures(dynasty = null, category = null) {
+    const params = new URLSearchParams();
+    if (dynasty) params.append('dynasty', dynasty);
+    if (category) params.append('category', category);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    return this.request(`/figures${query}`);
+  }
+
+  async getFigure(id) {
+    return this.request(`/figures/${id}`);
+  }
+
   // 提交内容
   async submitContent(data) {
     return this.request('/submit', {

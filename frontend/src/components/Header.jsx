@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useWallet } from '../hooks/useWallet';
+import { useWallet } from '../contexts/WalletContext';
 
 export default function Header() {
   const { account, isConnecting, connect, disconnect, formatAddress, isConnected } = useWallet();
